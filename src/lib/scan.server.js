@@ -341,7 +341,8 @@ export async function runScan(input) {
     add({ area: "Secrets", severity: "good", title: "No private keys found in the code people download", detail: `We read the page and ${scripts.filter((s) => s?.res?.ok).length} of its script files (${Math.round(bytesScanned / 1024)} KB).` });
   }
   for (const s of secrets) {
-    add({ area: "Secrets", severity: s.severity, title: `${s.label} is visible to anyone`, detail: `Found in ${s.where}: ${s.sample}.`, fix: s.fix });
+    const title = s.severity === "info" ? `${s.label} is in the page (this kind is meant to be public)` : `${s.label} is visible to anyone`;
+    add({ area: "Secrets", severity: s.severity, title, detail: `Found in ${s.where}: ${s.sample}.`, fix: s.fix });
   }
   if (supabaseUrls.size && !secrets.some((s) => s.kind === "supabase-anon")) {
     add({ area: "Secrets", severity: "info", title: "The app talks to a Supabase database", detail: "That's normal. Your data is only safe if every table has row-level security switched on.", fix: "Ask whoever has the Supabase account to confirm row-level security is on for every table." });
