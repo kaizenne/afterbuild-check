@@ -1,39 +1,33 @@
-# Base44 App — TanStack Start
+# Afterbuild Check
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
+**Who holds the keys to your community's app?**
 
-## What is in the starter
+Live prototype: https://afterbuild-check-41468f94.base44.app
+Project home and ownership standard: https://github.com/kaizenne/afterbuild
 
-| Route | File |
-| --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+AI lets anyone build a tool for their community in a weekend. Then the builder moves on, and nobody can fix it, pay for it or even sign in. Afterbuild Check shows whether a community could keep its tool running without the person who built it.
 
-## Run locally
+## What it does
 
-```bash
-npm ci
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + app together
-```
+1. **Scans the app's public face.** It reads only what any visitor's browser downloads, plus public domain records (RDAP) and public DNS:
+   - Is the app online and encrypted (HTTPS)?
+   - Which platform hosts it, and does the platform own the web address?
+   - Who registered the domain, when it expires, and who runs its DNS.
+   - Are private keys exposed in the page or its scripts (OpenAI, Anthropic, Stripe, AWS, GitHub, Supabase service keys, private keys)? Matches are masked and never stored.
+2. **Asks nine ownership questions** only the community can answer: who holds the domain, hosting, billing and admin access; whether the builder still has access; whether keys were rotated; whether a backup was ever restored; where the code lives; whether there is a written agreement.
+3. **Gives one verdict**: Lockout-ready, Partly in your hands, or Builder-dependent, with a "Fix first" list.
+4. **Walks the community through the Lockout Test**: can two stewards lock the builder out and keep the app running for its users?
 
-## Build and publish
+It never signs in, never sends data to the app, never touches the app's database, and stores nothing.
 
-```bash
-npm run build         # -> dist/client (assets) + dist/server (the Worker)
-base44 deploy         # or publish from the Base44 builder
-```
+## Where the logic lives
 
-There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
+- `src/lib/scan.server.js`: the passive scan (platform, domain, DNS, exposed keys, headers).
+- `src/lib/ownership.js`: the nine questions, scoring, verdict and Lockout Test steps.
+- `src/routes/index.jsx` and `src/components/afterbuild/`: the page.
 
-## How the pieces fit
+Built with TanStack Start on Base44, by Lola Adey for VibeCode Africa. Licensed under the Mozilla Public License 2.0 (see the project repository).
 
-- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
-- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. Routes for callers without a Base44 login go under `src/routes/api/public-routes/`, the only prefix a Private app leaves open; one whose caller can prove itself (webhook, signed link) checks it with `verifyCaller` from `src/lib/auth-middleware.js`. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
-- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
+## Status
+
+Prototype v0.1, December 2026. Planned next: account-level checks for one AI builder (who are the admins, when were keys last rotated), a drift check that runs weekly, and a guided handover flow for community stewards.
