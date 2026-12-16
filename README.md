@@ -20,6 +20,11 @@ AI lets anyone build a tool for their community in a weekend. Then the builder m
 
 It never signs in, never sends data to the app, never touches the app's database, and stores nothing.
 
+## Documents
+
+- [The Afterbuild ownership standard, draft v0.1](docs/STANDARD.md)
+- [Baseline audit of six live apps, December 2026](docs/BASELINE-AUDIT.md)
+
 ## Where the logic lives
 
 - `src/lib/scan.server.js`: the passive scan (platform, domain, DNS, exposed keys, headers).
